@@ -1,0 +1,44 @@
+name: Make Talevia video
+
+on:
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unzip project (talevia_project.zip)
+        run: |
+          Z=$(ls talevia_project.zip 2>/dev/null || ls *.zip | head -n 1)
+          echo "Using $Z"
+          unzip -o -q "$Z"
+          ls
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+          pip install -r talevia_project/requirements.txt
+
+      - name: Download real NASA satellite imagery (NASA GIBS)
+        working-directory: talevia_project
+        run: python -m talevia.tiles build/mosaics
+
+      - name: Preview stills
+        working-directory: talevia_project
+        run: |
+          python tools/test_stills2.py build/mosaics 960 "0.5,3.5,6.8,11,14,19.6,28,30.9,34,38.5,42,50.5,52.8,56,60,63" out/preview.png
+
+      - name: Render video (1080x1920, 60fps)
+        working-directory: talevia_project
+        run: python make_video.py --mosaics build/mosaics --out out/Talevia_Northwest_Angle.mp4
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Talevia-video
+          path: |
+            talevia_project/out/Talevia_Northwest_Angle.mp4
+            talevia_project/out/preview.png
