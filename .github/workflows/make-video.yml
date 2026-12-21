@@ -7,6 +7,8 @@ jobs:
   render:
     runs-on: ubuntu-latest
     timeout-minutes: 180
+    env:
+      PYTHONPATH: ${{ github.workspace }}/talevia_project:${{ github.workspace }}
     steps:
       - uses: actions/checkout@v4
 
@@ -30,11 +32,14 @@ jobs:
       - name: Preview stills
         working-directory: talevia_project
         run: |
+          export PYTHONPATH="$PWD:$PYTHONPATH"
           python tools/test_stills2.py build/mosaics 960 "0.5,3.5,6.8,11,14,19.6,28,30.9,34,38.5,42,50.5,52.8,56,60,63" out/preview.png
 
       - name: Render video (1080x1920, 60fps)
         working-directory: talevia_project
-        run: python make_video.py --mosaics build/mosaics --out out/Talevia_Northwest_Angle.mp4
+        run: |
+          export PYTHONPATH="$PWD:$PYTHONPATH"
+          python make_video.py --mosaics build/mosaics --out out/Talevia_Northwest_Angle.mp4
 
       - uses: actions/upload-artifact@v4
         with:
